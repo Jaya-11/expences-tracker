@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Spend | Premium Expense Tracker</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Header Area -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="logo-icon">
+                    <i data-lucide="wallet" class="icon-primary"></i>
+                </div>
+                <div>
+                    <h1>Apex Spend</h1>
+                    <p class="subtitle">Smart Financial Tracking</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon" aria-label="Toggle Theme">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                    <i data-lucide="moon" class="moon-icon"></i>
+                </button>
+                <div class="data-actions">
+                    <button id="export-btn" class="btn btn-secondary">
+                        <i data-lucide="download"></i>
+                        <span>Export</span>
+                    </button>
+                    <button id="import-btn-trigger" class="btn btn-secondary">
+                        <i data-lucide="upload"></i>
+                        <span>Import</span>
+                    </button>
+                    <input type="file" id="import-btn" accept=".json" style="display: none;">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            
+            <!-- ROW 1: STATS CARDS -->
+            <section class="stats-row">
+                <!-- Net Balance Card -->
+                <div class="stat-card balance-card">
+                    <div class="stat-card-header">
+                        <span>Net Balance</span>
+                        <div class="stat-icon-wrapper balance">
+                            <i data-lucide="scale"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value" id="net-balance">$0.00</div>
+                    <div class="stat-indicator positive" id="balance-indicator">
+                        <i data-lucide="trending-up"></i>
+                        <span id="balance-percentage">0% from last month</span>
+                    </div>
+                </div>
+
+                <!-- Income Card -->
+                <div class="stat-card income-card">
+                    <div class="stat-card-header">
+                        <span>Total Income</span>
+                        <div class="stat-icon-wrapper income">
+                            <i data-lucide="arrow-down-left"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value text-success" id="total-income">$0.00</div>
+                    <div class="stat-indicator" id="income-count">0 transactions</div>
+                </div>
+
+                <!-- Expense Card -->
+                <div class="stat-card expense-card">
+                    <div class="stat-card-header">
+                        <span>Total Expenses</span>
+                        <div class="stat-icon-wrapper expense">
+                            <i data-lucide="arrow-up-right"></i>
+                        </div>
+                    </div>
+                    <div class="stat-value text-danger" id="total-expense">$0.00</div>
+                    <div class="stat-indicator" id="expense-count">0 transactions</div>
+                </div>
+            </section>
+
+            <!-- ROW 2: CHART & QUICK ADD -->
+            <section class="analytics-row">
+                <!-- Chart Card -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h2>Expense Allocation</h2>
+                        <div class="chart-controls">
+                            <select id="chart-timeframe" class="select-input">
+                                <option value="all">All-Time</option>
+                                <option value="month">This Month</option>
+                                <option value="week">This Week</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="expenseChart"></canvas>
+                        <div class="empty-chart-message" id="empty-chart-msg" style="display: none;">
+                            <i data-lucide="pie-chart"></i>
+                            <p>No transaction data available for this range.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Add Form -->
+                <div class="card form-card">
+                    <div class="card-header">
+                        <h2>New Transaction</h2>
+                    </div>
+                    <form id="transaction-form" autocomplete="off">
+                        <div class="form-row split">
+                            <div class="form-group">
+                                <label>Type</label>
+                                <div class="type-selector">
+                                    <input type="radio" id="type-expense" name="type" value="expense" checked>
+                                    <label for="type-expense" class="type-btn label-expense">
+                                        <i data-lucide="minus-circle"></i> Expense
+                                    </label>
+
+                                    <input type="radio" id="type-income" name="type" value="income">
+                                    <label for="type-income" class="type-btn label-income">
+                                        <i data-lucide="plus-circle"></i> Income
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="amount">Amount ($)</label>
+                                <div class="input-wrapper">
+                                    <span class="input-prefix">$</span>
+                                    <input type="number" id="amount" placeholder="0.00" step="0.01" required min="0.01">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row split">
+                            <div class="form-group">
+                                <label for="category">Category</label>
+                                <div class="category-select-wrapper">
+                                    <select id="category" required class="select-input">
+                                        <!-- Categories populated dynamically -->
+                                    </select>
+                                    <button type="button" id="add-category-btn" class="btn-icon-small" title="Manage Categories">
+                                        <i data-lucide="plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="date">Date</label>
+                                <input type="date" id="date" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description</label>
+                            <input type="text" id="description" placeholder="e.g., Grocery Shopping, Salary" required maxlength="50">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i data-lucide="check"></i>
+                            <span>Save Transaction</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ROW 3: TRANSACTION LIST -->
+            <section class="history-row">
+                <div class="card history-card">
+                    <div class="card-header history-header">
+                        <h2>Recent Transactions</h2>
+                        <div class="history-controls">
+                            <!-- Search -->
+                            <div class="search-wrapper">
+                                <i data-lucide="search" class="search-icon"></i>
+                                <input type="text" id="search-input" placeholder="Search transactions...">
+                            </div>
+                            <!-- Category Filter -->
+                            <select id="filter-category" class="select-input">
+                                <option value="all">All Categories</option>
+                            </select>
+                            <!-- Sort Filter -->
+                            <select id="sort-select" class="select-input">
+                                <option value="date-desc">Newest First</option>
+                                <option value="date-asc">Oldest First</option>
+                                <option value="amount-desc">Highest Amount</option>
+                                <option value="amount-asc">Lowest Amount</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="transaction-list-wrapper">
+                        <div class="transaction-list-header">
+                            <span class="col-desc">Description</span>
+                            <span class="col-cat">Category</span>
+                            <span class="col-date">Date</span>
+                            <span class="col-amt">Amount</span>
+                            <span class="col-act">Actions</span>
+                        </div>
+                        <ul class="transaction-list" id="transaction-list">
+                            <!-- Transactions populated dynamically -->
+                        </ul>
+                        <div class="empty-state" id="empty-state" style="display: none;">
+                            <div class="empty-state-icon">
+                                <i data-lucide="receipt"></i>
+                            </div>
+                            <h3>No transactions found</h3>
+                            <p>Try refining your filters or add a new transaction above.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: MANAGE CATEGORIES -->
+    <div class="modal-backdrop" id="category-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Manage Categories</h3>
+                <button type="button" class="btn-close" id="close-category-modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="add-custom-category-form">
+                    <div class="form-row split">
+                        <div class="form-group">
+                            <label for="new-category-name">New Category Name</label>
+                            <input type="text" id="new-category-name" placeholder="e.g., Subscriptions" required maxlength="15">
+                        </div>
+                        <div class="form-group">
+                            <label for="new-category-icon">Icon</label>
+                            <select id="new-category-icon" class="select-input">
+                                <option value="shopping-bag">🛍️ Shopping</option>
+                                <option value="utensils">🍴 Food & Dining</option>
+                                <option value="car">🚗 Travel & Transport</option>
+                                <option value="home">🏠 Home & Rent</option>
+                                <option value="tv">📺 Entertainment</option>
+                                <option value="activity">❤️ Health & Fitness</option>
+                                <option value="graduation-cap">🎓 Education</option>
+                                <option value="briefcase">💼 Business</option>
+                                <option value="sparkles">✨ Leisure/Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Add Category</button>
+                </form>
+
+                <div class="category-list-container">
+                    <h4>Current Categories</h4>
+                    <ul class="category-list" id="modal-category-list">
+                        <!-- Populated dynamically -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script src="app.js"></script>
+</body>
+</html>
